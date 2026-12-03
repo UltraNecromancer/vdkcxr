@@ -1,0 +1,14 @@
+{
+  "dependencies": [
+    "openssl",
+    "zlib",
+    "zstd",
+    "brotli",
+    {
+      "name": "protobuf",
+      "features": [
+        "zlib"
+      ]
+    }
+  ]
+}

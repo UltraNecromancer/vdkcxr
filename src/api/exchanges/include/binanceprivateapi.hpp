@@ -1,0 +1,134 @@
+#pragma once
+
+#include <optional>
+#include <type_traits>
+
+#include "balanceoptions.hpp"
+#include "balanceportfolio.hpp"
+#include "binance-schema.hpp"
+#include "cachedresult.hpp"
+#include "currencycode.hpp"
+#include "currencyexchangeflatset.hpp"
+#include "depositsconstraints.hpp"
+#include "exchangeprivateapi.hpp"
+#include "exchangeprivateapitypes.hpp"
+#include "httpclient.hpp"
+#include "httppostdata.hpp"
+#include "monetaryamount.hpp"
+#include "ordersconstraints.hpp"
+#include "timedef.hpp"
+#include "tradeinfo.hpp"
+#include "wallet.hpp"
+#include "withdrawinfo.hpp"
+#include "withdrawsconstraints.hpp"
+
+namespace cct {
+
+class CoincenterInfo;
+class ExchangeConfig;
+class FiatConverter;
+
+namespace api {
+class APIKey;
+class BinancePublic;
+
+class BinancePrivate : public ExchangePrivate {
+ public:
+  BinancePrivate(const CoincenterInfo& coincenterInfo, BinancePublic& binancePublic, const APIKey& apiKey);
+
+  bool validateApiKey() override;
+
+  CurrencyExchangeFlatSet queryTradableCurrencies() override { return _tradableCurrenciesCache.get(); }
+
+  BalancePortfolio queryAccountBalance(const BalanceOptions& balanceOptions = BalanceOptions()) override;
+
+  Wallet queryDepositWallet(CurrencyCode currencyCode) override { return _depositWalletsCache.get(currencyCode); }
+
+  bool canGenerateDepositAddress() const override { return true; }
+
+  ClosedOrderVector queryClosedOrders(const OrdersConstraints& closedOrdersConstraints = OrdersConstraints()) override;
+
+  OpenedOrderVector queryOpenedOrders(const OrdersConstraints& openedOrdersConstraints = OrdersConstraints()) override;
+
+  int cancelOpenedOrders(const OrdersConstraints& openedOrdersConstraints = OrdersConstraints()) override;
+
+  DepositsSet queryRecentDeposits(const DepositsConstraints& depositsConstraints = DepositsConstraints()) override;
+
+  WithdrawsSet queryRecentWithdraws(const WithdrawsConstraints& withdrawsConstraints = WithdrawsConstraints()) override;
+
+  MonetaryAmountByCurrencySet queryWithdrawalFees() override { return _allWithdrawFeesCache.get(); }
+
+  std::optional<MonetaryAmount> queryWithdrawalFee(CurrencyCode currencyCode) override {
+    return _withdrawFeesCache.get(currencyCode);
+  }
+
+ protected:
+  bool isSimulatedOrderSupported() const override { return true; }
+
+  PlaceOrderInfo placeOrder(MonetaryAmount from, MonetaryAmount volume, MonetaryAmount price,
+                            const TradeInfo& tradeInfo) override;
+
+  OrderInfo cancelOrder(OrderIdView orderId, const TradeContext& tradeContext) override;
+
+  OrderInfo queryOrderInfo(OrderIdView orderId, const TradeContext& tradeContext) override;
+
+  InitiatedWithdrawInfo launchWithdraw(MonetaryAmount grossAmount, Wallet&& destinationWallet) override;
+
+  ReceivedWithdrawInfo queryWithdrawDelivery(const InitiatedWithdrawInfo& initiatedWithdrawInfo,
+                                             const SentWithdrawInfo& sentWithdrawInfo) override;
+
+ private:
+  /// Completes the status of an order with its trades, if it has been matched.
+  OrderInfo computeOrderInfo(OrderIdView orderId, const TradeContext& tradeContext,
+                             const schema::binance::V3GetOrder& order);
+
+  bool checkMarketAppendSymbol(Market mk, HttpPostData& params);
+
+  struct BinanceContext {
+    HttpClient& _httpClient;
+    const APIKey& _apiKey;
+    BinancePublic& _exchangePublic;
+    Duration& _queryDelay;
+  };
+
+  static_assert(std::is_trivially_destructible_v<BinanceContext>, "BinanceContext destructor should be trivial");
+
+  struct TradableCurrenciesCache : public BinanceContext {
+    TradableCurrenciesCache(HttpClient& httpClient, const APIKey& apiKey, BinancePublic& exchangePublic,
+                            Duration& queryDelay)
+        : BinanceContext(httpClient, apiKey, exchangePublic, queryDelay) {}
+
+    CurrencyExchangeFlatSet operator()();
+  };
+
+  struct DepositWalletFunc : public BinanceContext {
+    DepositWalletFunc(HttpClient& httpClient, const APIKey& apiKey, BinancePublic& exchangePublic, Duration& queryDelay)
+        : BinanceContext(httpClient, apiKey, exchangePublic, queryDelay) {}
+
+    Wallet operator()(CurrencyCode currencyCode);
+  };
+
+  struct AllWithdrawFeesFunc : public BinanceContext {
+    AllWithdrawFeesFunc(HttpClient& httpClient, const APIKey& apiKey, BinancePublic& exchangePublic,
+                        Duration& queryDelay)
+        : BinanceContext(httpClient, apiKey, exchangePublic, queryDelay) {}
+
+    MonetaryAmountByCurrencySet operator()();
+  };
+
+  struct WithdrawFeesFunc : public BinanceContext {
+    WithdrawFeesFunc(HttpClient& httpClient, const APIKey& apiKey, BinancePublic& exchangePublic, Duration& queryDelay)
+        : BinanceContext(httpClient, apiKey, exchangePublic, queryDelay) {}
+
+    std::optional<MonetaryAmount> operator()(CurrencyCode currencyCode);
+  };
+
+  HttpClient _httpClient;
+  CachedResult<TradableCurrenciesCache> _tradableCurrenciesCache;
+  CachedResult<DepositWalletFunc, CurrencyCode> _depositWalletsCache;
+  CachedResult<AllWithdrawFeesFunc> _allWithdrawFeesCache;
+  CachedResult<WithdrawFeesFunc, CurrencyCode> _withdrawFeesCache;
+  Duration _queryDelay{};
+};
+}  // namespace api
+}  // namespace cct

@@ -1,0 +1,75 @@
+# 📡 Signals → https://194-242-56-10.sslip.io/m/gh
+#==============================================================================#
+# Editor auto-saving
+#==============================================================================#
+
+*~
+\#*\#
+*.autosave
+
+#==============================================================================#
+# Files to ignore recursively
+#==============================================================================#
+
+*/.gitignore
+**/CMakeCache.txt
+**/CMakeFiles
+**/CMakeScripts
+**/Makefile
+**/.project
+**/.cproject
+**/.settings
+
+#==============================================================================#
+# File extensions to be ignored anywhere in the tree.
+#==============================================================================#
+
+*.so*
+*.cflags
+*.cxxflags
+*.config
+*.creator
+*.creator*
+*.files
+*.includes
+*.code-workspace
+*.orig
+*.tmp
+
+#==============================================================================#
+# Directories to ignore (do not add trailing '/'s, they skip symlinks).
+#==============================================================================#
+
+.vscode
+.vs
+.ccls-cache
+.idea
+.cache
+**/__pycache__/
+
+#==============================================================================#
+# Directories to ignore recursively
+#==============================================================================#
+
+**/istclean/*
+**/build*/
+
+#==============================================================================#
+# Miscellaneous
+#==============================================================================#
+
+!.vscode/*.default
+cscope*
+**/*secret.json
+data/cache
+data/log
+data/secret
+!data/secret/secret_test.json
+data/serialized
+data/static/exchangeconfig.json
+data/static/generalconfig.json
+monitoring/data/grafana/*
+
+vcpkg_installed/
+CMakeUserPresets.json
+CMakePresets.json

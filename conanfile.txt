@@ -1,0 +1,10 @@
+[requires]
+openssl/[>=3.0.2]
+zlib/[>=1.2.11]
+zstd/[>=1.5.0]
+brotli/[>=1.0.9]
+protobuf/[>=5.29.3]
+
+[generators]
+CMakeDeps
+CMakeToolchain
